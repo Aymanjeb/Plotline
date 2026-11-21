@@ -1,0 +1,99 @@
+/* ================================================================ 3D game props in the room */
+.prop { position: absolute; left: calc(var(--W) / 2); top: calc(var(--H) / 2); width: 0; height: 0; transform-style: preserve-3d; }
+.prop.playable { cursor: pointer; }
+.box { position: absolute; transform-style: preserve-3d; }
+.bf { position: absolute; backface-visibility: hidden; transform-style: preserve-3d; }
+.prop.playable:hover .bf { filter: brightness(1.18); }
+.prop.playable:hover .prop-label { box-shadow: 0 0 0 2px #ffd1e6, 0 0 26px rgba(255, 79, 154, .8); }
+
+.prop-shadow {
+  position: absolute; width: 230px; height: 230px; left: -115px; top: -115px; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(0,0,0,.42), transparent); transform: rotateX(90deg) translateZ(1px);
+}
+
+/* materials (front/back/sides get progressively darker for a sense of light) */
+.wood .bf { background: linear-gradient(180deg, #8a5a33, #6d4424); }
+.wood .bf.top { background: linear-gradient(135deg, #a0693d, #7b4c28); }
+.wood .bf.left, .wood .bf.right { filter: brightness(.82); }
+.wood .bf.back { filter: brightness(.7); }
+.wood.dark .bf { background: #4d2f18; }
+.light-wood .bf { background: linear-gradient(180deg, #d2b48c, #b8935f); }
+.light-wood .bf.top { background: #e3c9a0; }
+.stone .bf { background: linear-gradient(180deg, #c9c6bf, #a19d95); }
+.stone .bf.top { background: #dcd9d2; }
+.stone .bf.left, .stone .bf.right { filter: brightness(.85); }
+.stone.dark .bf { background: #8a867e; }
+.cabinet .bf { background: linear-gradient(180deg, #2a1846, #160b2a); box-shadow: inset 0 0 0 3px #ff4f9a; }
+.cabinet .bf.top { background: #1b0f31; }
+.cabinet .bf.left, .cabinet .bf.right { background: linear-gradient(180deg, #3a2160, #1d0f38); }
+
+.surface { position: absolute; inset: 0; transform-style: preserve-3d; }
+/* an upright glyph: anchored at its base on the surface, rotated to stand facing the prop's front */
+.stand { position: absolute; transform-style: preserve-3d; pointer-events: none; }
+.piece, .hand {
+  font-size: 22px; line-height: 1; display: block; width: 24px; height: 26px; margin: -26px 0 0 -12px; text-align: center;
+  transform-origin: 50% 100%; transform: rotateX(-90deg);
+}
+.piece.w { color: #fff; text-shadow: 0 0 1px #14304d, 0 0 2px #14304d; }
+.piece.b { color: #14304d; }
+.hand { font-size: 30px; width: 34px; height: 34px; margin: -34px 0 0 -17px; }
+
+.chess-top { position: absolute; display: grid; grid-template-columns: repeat(8, 1fr); border: 3px solid #4d2f18; }
+.chess-top .l { background: #e8eef4; }
+.chess-top .d { background: #6f93b8; }
+
+.ttt-top { display: grid; grid-template-columns: repeat(3, 1fr); padding: 14px; gap: 4px; }
+.ttt-top span { background: rgba(255,255,255,.55); display: grid; place-items: center; font-size: 22px; border-radius: 2px; }
+
+
+.cab-front { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 10px 10px 0; gap: 8px; }
+.cab-marquee {
+  width: 100%; padding: 6px 2px; text-align: center; font: 800 11px/1.1 'Archivo', system-ui; color: #fff; background: #ff4f9a;
+  box-shadow: 0 0 14px rgba(255, 79, 154, .9); border-radius: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.cab-screen {
+  width: 86px; height: 86px; border-radius: 4px; box-shadow: 0 0 18px rgba(80, 255, 170, .55), inset 0 0 0 3px #0b0614;
+  background:
+    linear-gradient(#0b0614 0 0) 0 0 / 100% 100%,
+    #0b0614;
+  background-image:
+    radial-gradient(circle at 20% 22%, #ff4f9a 0 4px, transparent 5px),
+    radial-gradient(circle at 80% 80%, #ffe066 0 4px, transparent 5px),
+    linear-gradient(90deg, #3dff9a 0 3px, transparent 3px) 14px 0 / 22px 22px,
+    linear-gradient(#3dff9a 0 3px, transparent 3px) 0 14px / 22px 22px;
+  background-color: #0b0614; animation: cab-flicker 4s infinite;
+}
+@keyframes cab-flicker { 0%, 96%, 100% { filter: none } 97% { filter: brightness(1.6) } }
+.cab-controls { display: flex; gap: 10px; align-items: center; margin-top: 6px; padding: 8px 10px; background: #1b0f31; border-radius: 3px; width: 100%; justify-content: center; }
+.stick { width: 8px; height: 18px; background: #ccc; border-radius: 4px 4px 1px 1px; box-shadow: 0 -6px 0 2px #e63946; }
+.btn-a, .btn-b { width: 12px; height: 12px; border-radius: 50%; background: #ffe066; box-shadow: 0 2px 0 #b38f00; }
+.btn-b { background: #4cc9f0; box-shadow: 0 2px 0 #1b7fa0; }
+
+.easel-canvas {
+  position: absolute; width: 120px; height: 120px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 4px;
+  background: #fff; box-shadow: 0 0 0 4px #6d4424, 0 10px 20px rgba(0,0,0,.35); backface-visibility: hidden;
+}
+.easel-canvas span { display: grid; place-items: center; font: 800 14px 'Archivo', system-ui; color: #fff;
+  background: repeating-linear-gradient(45deg, #2d5f8f 0 5px, #23517d 5px 10px); }
+.easel-canvas span.open { background: linear-gradient(135deg, #ffd23f, #4ea8de); }
+
+.prop-label {
+  position: absolute; left: 0; top: 0; white-space: nowrap; padding: 6px 12px; border-radius: 5px; backface-visibility: hidden;
+  background: rgba(20, 8, 30, .82); color: #fff; font: 800 15px/1 'Archivo', system-ui; border: 2px solid #ffd1e6;
+  box-shadow: 0 0 0 2px rgba(255, 79, 154, .35), 0 0 16px rgba(255, 79, 154, .55); pointer-events: auto;
+}
+.pl-play { color: #ff8cbf; }
+
+@media (prefers-reduced-motion: reduce) { .cab-screen { animation: none; } }
+
+.desk-top { background: linear-gradient(135deg, #a0693d, #7b4c28); }
+.typewriter .bf { background: linear-gradient(180deg, #2b2f36, #15181d); }
+.typewriter .bf.top { background: #23272e; }
+.typewriter .bf.left, .typewriter .bf.right { filter: brightness(.8); }
+.typewriter.carriage .bf { background: #3a3f48; }
+.tw-keys { background: radial-gradient(circle, #f1f4f7 0 3.5px, transparent 4px) 0 0 / 15px 15px; } /* rows of round keys */
+.tw-paper {
+  position: absolute; width: 72px; height: 80px; padding: 8px 6px; background: #fbfaf6; backface-visibility: hidden;
+  box-shadow: 0 2px 6px rgba(0,0,0,.3); font: 600 8px/1.5 ui-monospace, Menlo, monospace; color: #2b2f36;
+  display: flex; flex-direction: column;
+}

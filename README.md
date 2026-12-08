@@ -56,6 +56,23 @@ environment variable named `PC_<FIELD>`:
 | `PC_DATABASE_URL` | `sqlite:///./pixel_canvas.db` | SQLite or Postgres URL; a `postgres://` or `postgresql://` URL from Neon works as is |
 | `PC_STATIC_DIR` | not set | folder with the built frontend (`frontend/dist`). When set, the backend serves it at `/` and the API moves under `/api`, so production needs only one server |
 
+## Deploy
+
+The `Dockerfile` builds the frontend and serves it together with the API from one container. `render.yaml` describes a free [Render](https://render.com) web service that runs it, with the database on [Neon](https://neon.tech):
+
+1. Create a Postgres database on Neon and copy its connection string.
+2. On Render, choose **New → Blueprint** and pick this repository.
+3. Paste the connection string when Render asks for `PC_DATABASE_URL`. Never commit it.
+
+The free service sleeps when idle, so the first visit after a break is slow. It also loses its local files on every restart, so all data must live in Postgres. Without `PC_DATABASE_URL` the container refuses to start.
+
+To try the image locally with a throwaway database, then open http://localhost:8000:
+
+```bash
+docker build -t plotline .
+docker run --rm -p 8000:8000 -e PC_PUBLIC=1 -e PC_DATABASE_URL=sqlite:////tmp/plotline.db plotline
+```
+
 ## Layout
 
 ```

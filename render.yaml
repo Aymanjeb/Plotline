@@ -1,0 +1,12 @@
+# Render Blueprint: one free web service built from the Dockerfile. The database is on Neon.
+services:
+  - type: web
+    name: plotline
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/config
+    envVars:
+      - key: PC_PUBLIC
+        value: "1"
+      - key: PC_DATABASE_URL
+        sync: false   # a secret: entered in the Render dashboard, never committed

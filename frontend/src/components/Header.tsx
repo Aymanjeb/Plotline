@@ -7,6 +7,7 @@ import { flag } from '../countries'
 export default function Header() {
   const { users, me, setMeId, refreshUsers, tick, bump, config } = useApp()
   const [newName, setNewName] = useState('')
+  const [password, setPassword] = useState('')
   const [err, setErr] = useState<string | null>(null)
   const [notes, setNotes] = useState<Notification[]>([])
   const [open, setOpen] = useState(false)
@@ -26,6 +27,29 @@ export default function Header() {
       await refreshUsers()
       setMeId(u.id)
       setNewName('')
+    } catch (e) {
+      setErr((e as Error).message)
+    }
+  }
+
+  const authenticate = async (action: 'login' | 'signup') => {
+    setErr(null)
+    try {
+      await api<User>(`/auth/${action}`, { method: 'POST', body: { username: newName, password } })
+      setNewName('')
+      setPassword('')
+      await refreshUsers()
+    } catch (e) {
+      setErr((e as Error).message)
+    }
+  }
+
+  const logout = async () => {
+    setErr(null)
+    try {
+      await api('/auth/logout', { method: 'POST' })
+      setOpen(false)
+      await refreshUsers()
     } catch (e) {
       setErr((e as Error).message)
     }
@@ -59,34 +83,75 @@ export default function Header() {
         {me && <NavLink to={`/u/${me.username}`}>My page</NavLink>}
       </nav>
       <div className="spacer" />
-      <div className="dev-switcher" title="Dev-only user switcher (no real auth)">
-        <span className="tag">Dev</span>
-        <select value={me?.id ?? ''} onChange={(e) => setMeId(e.target.value ? Number(e.target.value) : null)}>
-          <option value="">— pick user —</option>
-          {users.map((u) => (
-            <option key={u.id} value={u.id}>
-              #{u.signup_rank} {u.username} {flag(u.country)}
-            </option>
-          ))}
-        </select>
-        <input
-          placeholder="new username"
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && newName && create()}
-        />
-        <button onClick={create} disabled={!newName}>
-          Create
-        </button>
-        {err && <span className="error">{err}</span>}
-      </div>
+      {config && !config.public && (
+        <div className="dev-switcher" title="Dev-only user switcher (no real auth)">
+          <span className="tag">Dev</span>
+          <select value={me?.id ?? ''} onChange={(e) => setMeId(e.target.value ? Number(e.target.value) : null)}>
+            <option value="">— pick user —</option>
+            {users.map((u) => (
+              <option key={u.id} value={u.id}>
+                #{u.signup_rank} {u.username} {flag(u.country)}
+              </option>
+            ))}
+          </select>
+          <input
+            placeholder="new username"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && newName && create()}
+          />
+          <button onClick={create} disabled={!newName}>
+            Create
+          </button>
+          {err && <span className="error">{err}</span>}
+        </div>
+      )}
+      {config?.public && !me && (
+        <form
+          className="auth-form"
+          onSubmit={(e) => {
+            e.preventDefault()
+            authenticate('login')
+          }}
+        >
+          <input
+            placeholder="username"
+            aria-label="Username"
+            autoComplete="username"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+          />
+          <input
+            type="password"
+            placeholder="password"
+            aria-label="Password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <button disabled={!newName || !password}>Log in</button>
+          <button type="button" onClick={() => authenticate('signup')} disabled={!newName || !password}>
+            Sign up
+          </button>
+          {err && <span className="error">{err}</span>}
+        </form>
+      )}
+      {config?.public && me && (
+        <div className="auth-form">
+          <span>{me.username}</span>
+          <button onClick={logout}>Log out</button>
+          {err && <span className="error">{err}</span>}
+        </div>
+      )}
       {me && (
         <>
           <div className="balance">
             {credits(me.credits)}
-            <button onClick={topup} title="Dev top-up">
-              +{config?.dev_topup_amount ?? ''}
-            </button>
+            {!config?.public && (
+              <button onClick={topup} title="Dev top-up">
+                +{config?.dev_topup_amount ?? ''}
+              </button>
+            )}
           </div>
           <div className="bell">
             <button onClick={toggleBell}>🔔{unread > 0 && <span className="badge">{unread}</span>}</button>

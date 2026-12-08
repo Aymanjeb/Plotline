@@ -4,15 +4,16 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime
+from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import chess_bot
+from . import auth, chess_bot
 from . import games as games_svc
 from . import riddles as riddle_svc
 from . import rooms as room_svc
@@ -73,15 +74,43 @@ def get_db():
         db.close()
 
 
-def optional_user(x_user_id: int | None = Header(default=None)) -> int | None:
-    return x_user_id
+# Dev 'auth': the frontend's user switcher sends X-User-Id. Public mode drops it before it is even parsed.
+DevUserId = Annotated[int | None, BeforeValidator(lambda v: None if config.public else v), Header()]
 
 
-def acting_user(x_user_id: int | None = Header(default=None)) -> int:
-    """Dev 'auth': the frontend's user switcher sends X-User-Id."""
-    if x_user_id is None:
-        raise HTTPException(401, "pick a user first (X-User-Id header missing)")
-    return x_user_id
+def session_user(pc_session: str | None = Cookie(default=None), db: Session = Depends(get_db)) -> int | None:
+    """Who the session cookie belongs to. Always None outside public mode."""
+    return auth.session_user_id(db, pc_session) if config.public else None
+
+
+def optional_user(x_user_id: DevUserId = None, session_id: int | None = Depends(session_user)) -> int | None:
+    return session_id if config.public else x_user_id
+
+
+def acting_user(user_id: int | None = Depends(optional_user)) -> int:
+    if user_id is None:
+        raise HTTPException(401, "log in first" if config.public else "pick a user first (X-User-Id header missing)")
+    return user_id
+
+
+def path_user(user_id: int, session_id: int | None = Depends(session_user)) -> int:
+    """The {user_id} in the path. In public mode it must be the logged-in user; dev mode trusts it."""
+    if config.public:
+        if session_id is None:
+            raise HTTPException(401, "log in first")
+        if session_id != user_id:
+            raise HTTPException(403, "you can only do this for your own account")
+    return user_id
+
+
+def dev_only() -> None:
+    if config.public:
+        raise HTTPException(403, "not available in public mode")
+
+
+def public_only() -> None:
+    if not config.public:
+        raise HTTPException(404, "accounts are only available in public mode (PC_PUBLIC=1)")
 
 
 # ---------------------------------------------------------------- serializers
@@ -123,6 +152,7 @@ def tx_out(db: Session, t: Transaction, names: dict[int, str]) -> dict:
 @app.get("/config")
 def get_config():
     return {
+        "public": bool(config.public),
         "canvas_size": config.canvas_size, "block_size": config.block_size, "grid_size": config.grid_size,
         "base_price": config.base_price, "protection_seconds": config.protection_seconds,
         "free_paint_deadline_seconds": config.free_paint_deadline_seconds,
@@ -244,6 +274,42 @@ def post_guestbook(username: str, body: GuestbookIn, user_id: int = Depends(acti
     return {"id": m.id, "text": m.text, "created_at": iso(m.created_at)}
 
 
+# ---------------------------------------------------------------- accounts (public mode)
+
+class CredentialsIn(BaseModel):
+    # Defaults, because a "field required" error would echo the whole body, password included.
+    username: str = ""
+    password: str = ""
+
+
+def _log_in_browser(db: Session, response: Response, user: User) -> dict:
+    response.set_cookie("pc_session", auth.start_session(db, user.id), httponly=True, secure=True, samesite="lax",
+                        max_age=int(auth.SESSION_TTL.total_seconds()))
+    return user_out(user)
+
+
+@app.post("/auth/signup", status_code=201, dependencies=[Depends(public_only)])
+def sign_up(body: CredentialsIn, response: Response, db: Session = Depends(get_db)):
+    return _log_in_browser(db, response, auth.sign_up(db, body.username.strip(), body.password))
+
+
+@app.post("/auth/login", dependencies=[Depends(public_only)])
+def log_in(body: CredentialsIn, response: Response, db: Session = Depends(get_db)):
+    return _log_in_browser(db, response, auth.log_in(db, body.username.strip(), body.password))
+
+
+@app.post("/auth/logout", dependencies=[Depends(public_only)])
+def log_out(response: Response, pc_session: str | None = Cookie(default=None), db: Session = Depends(get_db)):
+    auth.end_session(db, pc_session)
+    response.delete_cookie("pc_session", httponly=True, secure=True, samesite="lax")
+    return {"ok": True}
+
+
+@app.get("/auth/me", dependencies=[Depends(public_only)])
+def get_me(user_id: int = Depends(acting_user), db: Session = Depends(get_db)):
+    return user_out(svc.get_user(db, user_id))
+
+
 # ---------------------------------------------------------------- users & notifications
 
 class UserIn(BaseModel):
@@ -259,12 +325,12 @@ def list_users(db: Session = Depends(get_db)):
     return [user_out(u) for u in db.scalars(select(User).order_by(User.signup_rank))]
 
 
-@app.post("/users", status_code=201)
+@app.post("/users", status_code=201, dependencies=[Depends(dev_only)])
 def create_user(body: UserIn, db: Session = Depends(get_db)):
     return user_out(svc.create_user(db, body.username.strip()))
 
 
-@app.post("/users/{user_id}/topup")
+@app.post("/users/{user_id}/topup", dependencies=[Depends(dev_only)])
 def topup(user_id: int, body: TopupIn | None = None, db: Session = Depends(get_db)):
     amount = body.amount if body and body.amount else config.dev_topup_amount
     return user_out(svc.topup(db, user_id, amount))
@@ -280,7 +346,7 @@ def put_country(user_id: int, body: CountryIn, actor: int = Depends(acting_user)
 
 
 @app.get("/users/{user_id}/notifications")
-def notifications(user_id: int, db: Session = Depends(get_db)):
+def notifications(user_id: int = Depends(path_user), db: Session = Depends(get_db)):
     svc.get_user(db, user_id)
     rows = db.scalars(select(Notification).where(Notification.user_id == user_id)
                       .order_by(Notification.created_at.desc(), Notification.id.desc()).limit(100)).all()
@@ -293,7 +359,7 @@ def notifications(user_id: int, db: Session = Depends(get_db)):
 
 
 @app.post("/users/{user_id}/notifications/read")
-def mark_read(user_id: int, db: Session = Depends(get_db)):
+def mark_read(user_id: int = Depends(path_user), db: Session = Depends(get_db)):
     for n in db.scalars(select(Notification).where(Notification.user_id == user_id, Notification.read.is_(False))):
         n.read = True
     db.commit()

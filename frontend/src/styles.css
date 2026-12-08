@@ -81,8 +81,8 @@ h2, h3, h4 { font-stretch: 112%; font-weight: 750; letter-spacing: -0.005em; }
 .header input::placeholder { color: #7e9bb8; }
 .header button { background: var(--ink-2); color: #e8f1fb; border-color: #2f5579; }
 .header button:hover:not(:disabled) { border-color: #6f93b8; }
-.dev-switcher { display: flex; gap: 6px; align-items: center; }
-.dev-switcher input { width: 120px; }
+.dev-switcher, .auth-form { display: flex; gap: 6px; align-items: center; }
+.dev-switcher input, .auth-form input { width: 120px; }
 .tag { color: var(--gold); font-size: 11px; font-weight: 700; font-stretch: 75%; border: 1px solid #6b5a22; padding: 1px 5px; border-radius: 2px; }
 .balance { display: flex; gap: 8px; align-items: center; font-weight: 650; white-space: nowrap; color: #fff; }
 .bell { position: relative; }

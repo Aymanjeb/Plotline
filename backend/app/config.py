@@ -32,6 +32,8 @@ class GameConfig:
     visitor_wall_h: int = 12
     # The music box is a perk of legendary rooms. Set PC_MUSIC_ALL_ROOMS=1 to open it everywhere (testing).
     music_all_rooms: int = 0
+    # Public mode (PC_PUBLIC=1): real accounts with passwords instead of the dev user switcher and top-up.
+    public: int = 0
 
     @property
     def grid_size(self) -> int:
@@ -50,6 +52,8 @@ def load_config() -> GameConfig:
     for f in c.__dataclass_fields__.values():
         if f.type in (int, "int"):
             setattr(c, f.name, _env_int(f.name.upper(), getattr(c, f.name)))
+    if c.public and "PC_STARTING_CREDITS" not in os.environ:
+        c.starting_credits = 1000           # there is no top-up in public mode
     return c
 
 

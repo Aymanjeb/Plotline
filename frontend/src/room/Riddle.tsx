@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api, type RiddleView, type RoomView } from '../api'
+import { useSignInHint } from '../state'
 
 type SolveResponse = { correct: boolean; already: boolean; tries_left: number | null; room: RoomView }
 
@@ -55,6 +56,7 @@ export function RiddleForm({ room, onRoom, big }: { room: RoomView; onRoom: (r: 
 /** Side-panel section for visitors and the owner. */
 export function RiddlePanel({ room, onRoom, canAnswer }: { room: RoomView; onRoom: (r: RoomView) => void; canAnswer: boolean }) {
   const r = room.riddle as RiddleView
+  const signInHint = useSignInHint()
   if (room.is_owner) {
     return (
       <section className="panel riddle-panel">
@@ -83,7 +85,7 @@ export function RiddlePanel({ room, onRoom, canAnswer }: { room: RoomView; onRoo
       ) : (
         <>
           <blockquote className="riddle-q">{r.question}</blockquote>
-          <p className="muted">Pick a user in the header to answer.</p>
+          <p className="muted">{signInHint} to answer.</p>
         </>
       )}
     </section>

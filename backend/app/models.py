@@ -19,6 +19,15 @@ class User(Base):
     signup_rank: Mapped[int] = mapped_column(Integer, unique=True)
     claimed_free_block: Mapped[bool] = mapped_column(Boolean, default=False)
     country: Mapped[str | None] = mapped_column(String(2), nullable=True)  # ISO 3166-1 alpha-2, chosen by the user
+    password_hash: Mapped[str | None] = mapped_column(String(128), nullable=True)  # "salt$scrypt"; None → can't log in
+
+
+class LoginSession(Base):
+    """A logged-in browser (public mode). Only a hash of the cookie's token is stored."""
+    __tablename__ = "login_sessions"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
 
 
 class Block(Base):

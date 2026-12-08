@@ -49,7 +49,8 @@ environment variable named `PC_<FIELD>`:
 | `PC_FREE_BLOCK_ACCOUNTS` | 500 | first N accounts get one free block |
 | `PC_FREE_PAINT_DEADLINE_SECONDS` | 172800 | free blocks that are still unpainted after this revert to unowned |
 | `PC_FREE_ZONE_X0/X1/Y0/Y1` | 0/99/80/99 | free-zone rectangle (block coordinates, inclusive); default is the bottom 20 rows |
-| `PC_STARTING_CREDITS` | 0 | credits for new users |
+| `PC_PUBLIC` | 0 | 1 = public mode: real accounts instead of the dev user switcher (see **Auth** below) |
+| `PC_STARTING_CREDITS` | 0 (1000 in public mode) | credits for new users |
 | `PC_DEV_TOPUP_AMOUNT` | 1000 | amount added by the header's top-up button |
 | `PC_REVERT_JOB_INTERVAL_SECONDS` | 60 | how often the background revert job runs |
 | `PC_DATABASE_URL` | `sqlite:///./pixel_canvas.db` | SQLAlchemy URL; the schema is Postgres-compatible |
@@ -61,6 +62,7 @@ backend/
   app/config.py     all game numbers
   app/models.py     SQLAlchemy models (users, blocks, pages, guestbook, transactions, notifications)
   app/services.py   ALL game rules (buy/rebuy/claim/paint/revert/stats); used by both the API and the simulation
+  app/auth.py       passwords and login sessions (public mode)
   app/genome.py     deterministic per-block traits (name, material, weather, song, rarity)
   app/rooms.py      block rooms: decor, strata (fossils), candles & visitor pixels
   app/render.py     canvas.png with an incremental in-memory cache (+ price heatmap)
@@ -91,7 +93,11 @@ frontend/src/
   - A block counts as painted when at least one pixel differs from the neutral color.
 - **Protection** also applies after a free claim, so a fresh free block can't be sniped right away.
 - **Rebuy resets the pixels** to neutral for the new owner.
-- **Auth.** There is none: the header switcher sends an `X-User-Id` header.
+- **Auth.** By default there is none: the header switcher sends an `X-User-Id` header. With `PC_PUBLIC=1`:
+  - People sign up and log in with a username and password. Passwords are hashed with scrypt and a per-user salt.
+  - The session cookie is `HttpOnly`, `Secure` and `SameSite=Lax`, and lasts 30 days. The database stores only a hash of its token.
+  - `X-User-Id` is ignored. Acting without a session gets a 401, and acting on another user's id gets a 403.
+  - The top-up and `POST /users` answer 403. Users created by the dev switcher have no password, so nobody can log in as them.
 
 ### API
 
@@ -100,6 +106,7 @@ These are the spec's endpoints plus a few small helpers:
 - `GET /config`: game settings for the UI.
 - `GET /blocks`: compact data on owned blocks for hover tooltips.
 - `POST /users/{id}/notifications/read`: marks notifications as read.
+- `POST /auth/signup`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`: accounts (public mode only).
 
 `GET /canvas.png` supports `ETag` / `304 Not Modified`.
 
@@ -297,6 +304,6 @@ The simulation runs on an in-memory SQLite DB by default; use `--db sim.db` to k
 
 ## Out of scope (by design)
 
-The prototype has no real payments, cash-out, real auth or moderation. It also leaves out neighbor
+The prototype has no real payments, cash-out or moderation. It also leaves out neighbor
 features, chat, alliances and seasons. Game rules are isolated in `services.py`, so these can be added
 later without touching the API layer.

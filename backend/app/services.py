@@ -121,14 +121,16 @@ def get_user_by_name(db: Session, username: str) -> User:
 # ---------------------------------------------------------------- users
 
 def create_user(db: Session, username: str, credits: int | None = None,
-                cfg: GameConfig = default_config, now: datetime | None = None) -> User:
+                cfg: GameConfig = default_config, now: datetime | None = None,
+                password_hash: str | None = None) -> User:
     if not USERNAME_RE.match(username):
         raise GameError("username must be 2-32 chars: letters, digits, _ or -")
     if db.scalar(select(User.id).where(User.username == username)):
         raise Conflict(f"username '{username}' is taken")
     rank = (db.scalar(select(func.max(User.signup_rank))) or 0) + 1
     user = User(username=username, credits=cfg.starting_credits if credits is None else credits,
-                signup_rank=rank, claimed_free_block=False, created_at=now or utcnow())
+                signup_rank=rank, claimed_free_block=False, created_at=now or utcnow(),
+                password_hash=password_hash)
     db.add(user)
     db.flush()
     db.add(Page(user_id=user.id, title=f"{username}'s page", bio="", links=[]))

@@ -116,7 +116,7 @@ export default function BlockPanel({ bx, by, onClose, onChanged, onEnter }: Prop
         )}
       </dl>
 
-      {!me && <p className="muted">Pick or create a user in the header to act.</p>}
+      {!me && <p className="muted">{config.public ? 'Log in or sign up' : 'Pick or create a user in the header'} to act.</p>}
 
       {me && !mine && (
         <div className="actions">
@@ -135,7 +135,7 @@ export default function BlockPanel({ bx, by, onClose, onChanged, onEnter }: Prop
               Claim free (0 cr)
             </button>
           )}
-          {!canAfford && <div className="muted">You have {me.credits} cr — use the dev top-up.</div>}
+          {!canAfford && <div className="muted">You have {me.credits} cr{config.public ? '.' : ' — use the dev top-up.'}</div>}
           {block.free_claimable && !me.free_claim_eligible && (
             <div className="muted">
               {me.claimed_free_block

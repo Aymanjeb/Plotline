@@ -6,7 +6,7 @@ import { COUNTRIES, countryName, flag } from '../countries'
 
 export default function UserPage() {
   const { username = '' } = useParams()
-  const { me, tick, bump } = useApp()
+  const { me, config, tick, bump } = useApp()
   const [page, setPage] = useState<PageData | null>(null)
   const [guestbook, setGuestbook] = useState<GuestbookMsg[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -161,7 +161,7 @@ export default function UserPage() {
             </button>
           </div>
         ) : (
-          <p className="muted">Pick a user to sign the guestbook.</p>
+          <p className="muted">{config?.public ? 'Log in or sign up' : 'Pick a user'} to sign the guestbook.</p>
         )}
         <ul className="feed">
           {guestbook.map((m) => (

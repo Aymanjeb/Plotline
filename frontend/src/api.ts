@@ -9,6 +9,7 @@ export type User = {
 }
 
 export type Config = {
+  public: boolean // real accounts instead of the dev user switcher
   canvas_size: number
   block_size: number
   grid_size: number

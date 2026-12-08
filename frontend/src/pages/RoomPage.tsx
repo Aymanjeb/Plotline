@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, fmtCountdown, type Decor, type RoomView } from '../api'
-import { useApp, useNow } from '../state'
+import { useApp, useNow, useSignInHint } from '../state'
 import RoomScene from '../room/RoomScene'
 import PixelArt from '../room/PixelArt'
 import { roomAudio } from '../room/ambient'
@@ -18,6 +18,7 @@ export default function RoomPage() {
   const bx = Number(params.bx)
   const by = Number(params.by)
   const { me, tick, bump } = useApp()
+  const signInHint = useSignInHint()
   const location = useLocation()
   const [search] = useSearchParams()
   const nav = useNavigate()
@@ -128,7 +129,7 @@ export default function RoomPage() {
                 🔒
               </div>
               <h2>{room.owner} locked this room with a riddle</h2>
-              {me ? <RiddleForm room={room} onRoom={setRoom} big /> : <p>Pick a user in the header to answer the riddle.</p>}
+              {me ? <RiddleForm room={room} onRoom={setRoom} big /> : <p>{signInHint} to answer the riddle.</p>}
             </div>
           </div>
         )}
@@ -277,7 +278,7 @@ export default function RoomPage() {
                     {room.mine.pixel ? 'Click the visitors’ wall to move your pixel.' : 'Click the visitors’ wall (right side) to leave your pixel.'}
                   </div>
                 )}
-                {!me && room.owner && <div className="muted">Pick a user in the header to light a candle or leave a pixel.</div>}
+                {!me && room.owner && <div className="muted">{signInHint} to light a candle or leave a pixel.</div>}
               </section>
             )}
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, type GameResult, type GameView } from '../../api'
-import { useApp } from '../../state'
+import { useApp, useSignInHint } from '../../state'
 import { GuessPlayer, MazePlayer } from './players'
 import { ChessPlayer } from './chess'
 import { RpsPlayer, TttPlayer } from './rps'
@@ -38,6 +38,7 @@ type Props = { bx: number; by: number; gameId: string; onClose: () => void; onCh
 
 export default function GameModal({ bx, by, gameId, onClose, onChanged }: Props) {
   const { me } = useApp()
+  const signInHint = useSignInHint()
   const [game, setGame] = useState<GameView | null>(null)
   const [session, setSession] = useState<string | null>(null)
   const [result, setResult] = useState<GameResult | null>(null)
@@ -130,7 +131,7 @@ export default function GameModal({ bx, by, gameId, onClose, onChanged }: Props)
                   {result ? 'Play again' : game.is_owner ? 'Test your game' : 'Start'}
                 </button>
               ) : (
-                <span className="muted">Pick a user in the header to play.</span>
+                <span className="muted">{signInHint} to play.</span>
               )}
             </div>
           </div>

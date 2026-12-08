@@ -104,6 +104,7 @@ def require_access(db: Session, bx: int, by: int, user_id: int | None) -> None:
 def attempt(db: Session, user_id: int, bx: int, by: int, answer: str, now: datetime | None = None) -> dict:
     now = now or utcnow()
     user = svc.get_user(db, user_id)
+    svc.lock_users(db, user_id)   # one guess at a time, or parallel guesses would get past WRONG_LIMIT
     block = svc.get_block(db, bx, by)
     room = current_room(db, block)
     if not room or not room.riddle:

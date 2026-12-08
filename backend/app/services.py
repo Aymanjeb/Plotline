@@ -111,6 +111,13 @@ def get_user(db: Session, user_id: int) -> User:
     return user
 
 
+def lock_users(db: Session, *user_ids: int) -> None:
+    """Make other requests that lock or update these users wait until we commit. Always locks in id order, so two
+    requests can't deadlock. Does nothing on SQLite, which only has one writer at a time."""
+    db.execute(select(User.id).where(User.id.in_(user_ids)).order_by(User.id)
+               .with_for_update(key_share=True))   # key_share: inserting rows that reference the user stays possible
+
+
 def get_user_by_name(db: Session, username: str) -> User:
     user = db.scalar(select(User).where(User.username == username))
     if user is None:
@@ -213,6 +220,9 @@ def buy_block(db: Session, buyer_id: int, bx: int, by: int, *, now: datetime | N
         )
         if res.rowcount != 1:
             raise Conflict("block changed, retry")
+
+        if seller_id is not None:
+            lock_users(db, buyer_id, seller_id)   # two users may be buying from each other right now
 
         # Debit with a guard so credits can never go negative, even under races.
         res = db.execute(

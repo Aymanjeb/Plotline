@@ -9,9 +9,18 @@ class Base(DeclarativeBase):
 
 
 def make_engine(url: str = DATABASE_URL):
+    for prefix in ("postgres://", "postgresql://"):   # what hosts hand out; SQLAlchemy would look for psycopg2
+        if url.startswith(prefix):
+            url = "postgresql+psycopg://" + url[len(prefix):]
     kwargs = {}
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False, "timeout": 30}
+    elif url.startswith("postgresql"):
+        # Neon closes idle connections, so test each one before use.
+        kwargs.update(pool_pre_ping=True, pool_size=5, max_overflow=5)
+        if url.startswith("postgresql+psycopg://"):
+            # Neon's pooled URLs go through PgBouncer, where psycopg's automatic prepared statements can fail.
+            kwargs["connect_args"] = {"prepare_threshold": None}
     engine = create_engine(url, **kwargs)
     if url.startswith("sqlite"):
         @event.listens_for(engine, "connect")
@@ -40,8 +49,8 @@ def _add_missing_nullable_columns(bind) -> None:
     nullable column that an older local DB is missing. (Use Alembic once this goes beyond a prototype.)"""
     from sqlalchemy import inspect, text
 
-    insp = inspect(bind)
     with bind.begin() as conn:
+        insp = inspect(conn)   # same connection: on Postgres a second one could wait for our own ALTER TABLE locks
         for table in Base.metadata.sorted_tables:
             if not insp.has_table(table.name):
                 continue

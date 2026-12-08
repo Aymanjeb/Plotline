@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, BeforeValidator, Field
 from sqlalchemy import select
+from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
 from starlette.applications import Starlette
 from starlette.routing import Mount
@@ -67,6 +68,13 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 @app.exception_handler(svc.GameError)
 async def game_error_handler(_req: Request, exc: svc.GameError):
     return JSONResponse(status_code=exc.status, content={"detail": exc.message})
+
+
+@app.exception_handler(DataError)
+async def data_error_handler(_req: Request, exc: DataError):
+    """Postgres refuses values SQLite accepts: integers over 32 bits, NUL characters, text longer than its column."""
+    log.warning("the database refused a value: %s", exc.orig)
+    return JSONResponse(status_code=400, content={"detail": "a value is too large or has invalid characters"})
 
 
 def get_db():

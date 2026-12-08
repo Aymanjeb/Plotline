@@ -200,6 +200,7 @@ def _room_for_marks(db: Session, bx: int, by: int, module: str, user_id: int | N
 def light_candle(db: Session, user_id: int, bx: int, by: int, now: datetime | None = None) -> int:
     svc.get_user(db, user_id)
     block, epoch = _room_for_marks(db, bx, by, "candles", user_id)
+    svc.lock_users(db, user_id)   # a double click must not insert two marks
     exists = db.scalar(select(RoomMark.id).where(RoomMark.block_id == block.id, RoomMark.epoch == epoch.id,
                                                  RoomMark.user_id == user_id, RoomMark.kind == "candle"))
     if exists:
@@ -219,6 +220,7 @@ def place_pixel(db: Session, user_id: int, bx: int, by: int, x: int, y: int, col
     if not svc.HEX_RE.match(color or ""):
         raise svc.GameError("color must look like '#a1b2c3'")
     block, epoch = _room_for_marks(db, bx, by, "visitor_wall", user_id)
+    svc.lock_users(db, user_id)   # a double click must not insert two marks
     db.execute(delete(RoomMark).where(RoomMark.block_id == block.id, RoomMark.epoch == epoch.id,
                                       RoomMark.user_id == user_id, RoomMark.kind == "pixel"))
     db.add(RoomMark(block_id=block.id, epoch=epoch.id, user_id=user_id, kind="pixel", x=x, y=y,

@@ -374,7 +374,7 @@ def _finish(db: Session, s: GameSession, score: int | None, result: dict, now: d
 
 def act(db: Session, user_id: int, session_id: str, action: dict, now: datetime | None = None) -> dict:
     now = now or utcnow()
-    s = db.get(GameSession, session_id)
+    s = db.get(GameSession, session_id, with_for_update=True)   # one action at a time (ignored by SQLite)
     if s is None or s.user_id != user_id:
         raise svc.NotFound("game session not found")
     if s.finished_at is not None:

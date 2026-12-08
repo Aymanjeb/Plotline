@@ -53,7 +53,7 @@ environment variable named `PC_<FIELD>`:
 | `PC_STARTING_CREDITS` | 0 (1000 in public mode) | credits for new users |
 | `PC_DEV_TOPUP_AMOUNT` | 1000 | amount added by the header's top-up button |
 | `PC_REVERT_JOB_INTERVAL_SECONDS` | 60 | how often the background revert job runs |
-| `PC_DATABASE_URL` | `sqlite:///./pixel_canvas.db` | SQLAlchemy URL; the schema is Postgres-compatible |
+| `PC_DATABASE_URL` | `sqlite:///./pixel_canvas.db` | SQLite or Postgres URL; a `postgres://` or `postgresql://` URL from Neon works as is |
 | `PC_STATIC_DIR` | not set | folder with the built frontend (`frontend/dist`). When set, the backend serves it at `/` and the API moves under `/api`, so production needs only one server |
 
 ## Layout

@@ -54,6 +54,7 @@ environment variable named `PC_<FIELD>`:
 | `PC_DEV_TOPUP_AMOUNT` | 1000 | amount added by the header's top-up button |
 | `PC_REVERT_JOB_INTERVAL_SECONDS` | 60 | how often the background revert job runs |
 | `PC_DATABASE_URL` | `sqlite:///./pixel_canvas.db` | SQLAlchemy URL; the schema is Postgres-compatible |
+| `PC_STATIC_DIR` | not set | folder with the built frontend (`frontend/dist`). When set, the backend serves it at `/` and the API moves under `/api`, so production needs only one server |
 
 ## Layout
 
@@ -67,6 +68,7 @@ backend/
   app/rooms.py      block rooms: decor, strata (fossils), candles & visitor pixels
   app/render.py     canvas.png with an incremental in-memory cache (+ price heatmap)
   app/main.py       FastAPI routes + the background revert job
+  app/frontend.py   serves the built frontend in production
   simulate.py       bot simulation
   tests/            unit tests
 frontend/src/

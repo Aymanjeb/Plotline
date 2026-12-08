@@ -12,14 +12,17 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, BeforeValidator, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from starlette.applications import Starlette
+from starlette.routing import Mount
 
 from . import auth, chess_bot
 from . import games as games_svc
 from . import riddles as riddle_svc
 from . import rooms as room_svc
 from . import services as svc
-from .config import config
+from .config import STATIC_DIR, config
 from .db import SessionLocal, init_db
+from .frontend import Frontend
 from .genome import genome, notable_blocks
 from .models import Block, GuestbookMessage, Notification, Transaction, User
 from .render import CanvasRenderer
@@ -520,3 +523,10 @@ def delete_riddle(bx: int, by: int, user_id: int = Depends(acting_user), db: Ses
 def solve_riddle(bx: int, by: int, body: SolveIn, user_id: int = Depends(acting_user), db: Session = Depends(get_db)):
     result = riddle_svc.attempt(db, user_id, bx, by, body.answer)
     return {**result, "room": room_svc.room_view(db, bx, by, user_id)}
+
+
+# ---------------------------------------------------------------- single server (production)
+
+if STATIC_DIR:
+    # Keep this last: it wraps the finished API. Mounted apps don't get lifespan events, so the outer app runs it.
+    app = Starlette(routes=[Mount("/api", app), Mount("/", Frontend(directory=STATIC_DIR))], lifespan=lifespan)

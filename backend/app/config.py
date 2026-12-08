@@ -60,3 +60,4 @@ def load_config() -> GameConfig:
 config = load_config()
 
 DATABASE_URL = os.environ.get("PC_DATABASE_URL", "sqlite:///./pixel_canvas.db")
+STATIC_DIR = os.environ.get("PC_STATIC_DIR")    # built frontend; when set, one server does everything
